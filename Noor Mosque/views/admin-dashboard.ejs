@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - Noor Mosque</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="#">Noor Mosque Admin</a>
+    </div>
+  </nav>
+  <div class="container mt-4">
+    <h2>Admin Dashboard</h2>
+    <div class="row">
+      <div class="col-md-6">
+        <h3>Members</h3>
+        <button class="btn btn-primary" onclick="loadMembers()">View Members</button>
+        <div id="membersList"></div>
+        <h4>Add Member</h4>
+        <form id="addMemberForm">
+          <input type="text" name="username" placeholder="Username" required>
+          <input type="password" name="password" placeholder="Password" required>
+          <input type="text" name="name" placeholder="Name" required>
+          <input type="email" name="email" placeholder="Email" required>
+          <button type="submit">Add</button>
+        </form>
+      </div>
+      <div class="col-md-6">
+        <h3>Payment QR</h3>
+        <form id="uploadQRForm" enctype="multipart/form-data">
+          <input type="file" name="qr" accept="image/*" required>
+          <button type="submit">Upload QR</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    const headers = { 'Authorization': `Bearer ${token}` };
+    function loadMembers() {
+      fetch('/admin/members', { headers })
+        .then(res => res.json())
+        .then(members => {
+          const list = members.map(m => `<div>${m.name} (${m.username}) <button onclick="deleteMember('${m._id}')">Delete</button></div>`).join('');
+          document.getElementById('membersList').innerHTML = list;
+        });
+    }
+    function deleteMember(id) {
+      fetch(`/admin/members/${id}`, { method: 'DELETE', headers })
+        .then(() => loadMembers());
+    }
+    document.getElementById('addMemberForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(e.target);
+      await fetch('/admin/members', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(Object.fromEntries(data))
+      });
+      loadMembers();
+    });
+    document.getElementById('uploadQRForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(e.target);
+      await fetch('/admin/upload-qr', {
+        method: 'POST',
+        headers,
+        body: data
+      });
+    });
+  </script>
+</body>
+</html>
